@@ -4,14 +4,10 @@
       "command": "uv",
       "args": [
         "run",
-        "adguard-home-agent"
-      ],
-      "env": {
-        "ADGUARD_PASSWORD": "<YOUR_ADGUARD_PASSWORD>",
-        "ADGUARD_URL": "<YOUR_ADGUARD_URL>",
-        "ADGUARD_USERNAME": "<YOUR_ADGUARD_USERNAME>",
-        "ADGUARD_BASE_URL": ""
-      }
+        "adguard-home-agent",
+        "--env-file",
+        ".env"
+      ]
     }
   }
 }
