@@ -79,7 +79,7 @@ def test_request_shapes_are_unchanged():
         _api(lambda _r: httpx.Response(200, text=" ")).get_stats()["message"]
         == "Empty response"
     )
-    with pytest.raises(Exception, match=r"AdGuard API error: 400 - bad"):
+    with pytest.raises(Exception, match=r"HTTP 400 for GET /control/stats"):
         _api(lambda _r: httpx.Response(400, text="bad")).get_stats()
 
 

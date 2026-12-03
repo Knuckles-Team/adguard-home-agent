@@ -47,9 +47,7 @@ class Api(BaseApiClient):
         """Make a request to the AdGuard Home API."""
         response = self._send(method, endpoint, params=params, json=data)
         if response.status_code >= 400:
-            raise Exception(
-                f"AdGuard API error: {response.status_code} - {response.text}"
-            )
+            raise self._map_error(response, self._parse_body(response))
         if response.status_code == 204:
             return {"status": "success"}
         if not response.text.strip():

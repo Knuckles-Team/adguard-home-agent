@@ -1,7 +1,7 @@
 import inspect
 import os
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -18,7 +18,11 @@ def mock_session():
 def test_adguard_api_brute_force(mock_session):
     from adguard_home_agent.api_client import Api
 
-    api_instance = Api(base_url="http://test", username="test", password=os.environ.get("ADGUARD_TEST_PASSWORD", "test"))
+    api_instance = Api(
+        base_url="http://test",
+        username="test",
+        password=os.environ.get("ADGUARD_TEST_PASSWORD", "test"),
+    )
 
     # Introspect all methods
     for name, method in inspect.getmembers(api_instance, predicate=inspect.ismethod):
@@ -54,9 +58,14 @@ def test_adguard_api_errors(mock_session):
 
     api_instance = Api(base_url="http://test")
 
-    mock_session.request.return_value = httpx.Response(400, text="Error detail")
-    with pytest.raises(Exception, match="AdGuard API error"):
+    mock_session.request.return_value = httpx.Response(
+        400,
+        text="Error detail",
+        request=httpx.Request("GET", "http://test/control/status"),
+    )
+    with pytest.raises(Exception, match=r"HTTP 400 for GET /control/status") as err:
         api_instance.get_version()
+    assert "Error detail" not in str(err.value)
 
     mock_session.request.return_value = httpx.Response(204)
     res = api_instance.get_version()
