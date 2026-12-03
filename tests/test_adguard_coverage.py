@@ -1,4 +1,5 @@
 import inspect
+import os
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -19,7 +20,7 @@ def mock_session():
 
 
 def test_api_brute_force(mock_session):
-    client = Api(base_url="http://test.adguard.com", username="user", password="pass")
+    client = Api(base_url="http://test.adguard.com", username="user", password=os.environ.get("ADGUARD_TEST_PASSWORD", "pass"))
 
     # Introspect all methods
     for name, method in inspect.getmembers(client, predicate=inspect.ismethod):
