@@ -37,7 +37,7 @@ class Api(BaseApiClient):
         self.username = username
         self.password = password
 
-    def request(  # type: ignore[override]
+    def request(
         self,
         method: str,
         endpoint: str,
