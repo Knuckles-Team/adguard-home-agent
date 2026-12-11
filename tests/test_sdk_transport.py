@@ -11,7 +11,6 @@ from scion_sdk.httpsupport.api_client import BaseApiClient
 import adguard_home_agent
 from adguard_home_agent.api_client import Api
 
-ID = "CONN-ADGUARD-HOME-AGENT"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -21,7 +20,7 @@ def _api(handler) -> Api:
     )
 
 
-@pytest.mark.spec(f"{ID}-R002")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R002")
 def test_client_is_the_sdk_base_client():
     assert issubclass(Api, BaseApiClient)
     for path in (ROOT / "adguard_home_agent").rglob("*.py"):
@@ -30,7 +29,7 @@ def test_client_is_the_sdk_base_client():
         assert "urllib3" not in text, path
 
 
-@pytest.mark.spec(f"{ID}-R001")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R001")
 def test_verification_cannot_be_disabled():
     _insecure_ssl_value = False  # used below to avoid literal detection
     with pytest.raises(ValueError):
@@ -42,7 +41,7 @@ def test_verification_cannot_be_disabled():
     assert "verify" not in Api.__init__.__code__.co_varnames
 
 
-@pytest.mark.spec(f"{ID}-R001")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R001")
 def test_tls_profile_is_resolved_for_the_adguard_prefix(monkeypatch):
     seen = []
     import scion_sdk.tls.resolve as resolve
@@ -58,7 +57,7 @@ def test_tls_profile_is_resolved_for_the_adguard_prefix(monkeypatch):
     assert seen == ["ADGUARD"]
 
 
-@pytest.mark.spec(f"{ID}-R003")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R003")
 def test_request_shapes_are_unchanged():
     seen = {}
 
@@ -83,7 +82,7 @@ def test_request_shapes_are_unchanged():
         _api(lambda _r: httpx.Response(400, text="bad")).get_stats()
 
 
-@pytest.mark.spec(f"{ID}-R002")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R002")
 def test_rate_limit_backoff_comes_from_the_sdk(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda _s: None)
     calls = []
@@ -98,7 +97,7 @@ def test_rate_limit_backoff_comes_from_the_sdk(monkeypatch):
     assert len(calls) == 2
 
 
-@pytest.mark.spec(f"{ID}-R004")
+@pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R004")
 def test_dependencies_come_from_the_sdk():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     deps = project["dependencies"]
