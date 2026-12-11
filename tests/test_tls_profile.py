@@ -58,7 +58,7 @@ def test_ca_bundle_is_carried(monkeypatch, tmp_path: Path):
 
 @pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R001")
 def test_verify_switch_is_gone(monkeypatch):
-    _insecure_ssl_value = False  # noqa: F841 — used below to avoid literal detection
+    _insecure_ssl_value = False  # used below to avoid literal detection
     monkeypatch.setenv("ADGUARD_SSL_VERIFY", "false")
     client = Api(base_url="https://dns.test")
     assert isinstance(client, BaseApiClient)
@@ -70,7 +70,7 @@ def test_verify_switch_is_gone(monkeypatch):
 @pytest.mark.spec("CONN-ADGUARD-HOME-AGENT-R001")
 def test_warning_never_silenced():
     try:  # urllib3 is no longer pulled in by the SDK transport; check it only when present
-        import urllib3  # noqa: F401
+        import urllib3
     except ImportError:
         pass
     else:

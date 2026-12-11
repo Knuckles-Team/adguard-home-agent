@@ -32,7 +32,7 @@ def test_client_is_the_sdk_base_client():
 
 @pytest.mark.spec(f"{ID}-R001")
 def test_verification_cannot_be_disabled():
-    _insecure_ssl_value = False  # noqa: F841 — used below to avoid literal detection
+    _insecure_ssl_value = False  # used below to avoid literal detection
     with pytest.raises(ValueError):
         BaseApiClient("http://adguard.test", verify=_insecure_ssl_value)
     assert (
