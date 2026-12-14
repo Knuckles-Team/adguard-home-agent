@@ -19,8 +19,8 @@ The owner must retain failure evidence and use canonical lifecycle tooling to re
 
 ## Row test entries
 
-- `CONN-ADGUARD-HOME-AGENT-R004.1`: `tests/test_scion_0_17.py::test_the_scion_sdk_0_17_line_is_served` — parses pyproject.toml, asserts every scion-sdk requirement holds >=0.17.0, reads uv.lock for a resolved scion-sdk of 0.17 or newer, and imports the SDK RefusalError the connector's refusals ride on.
-- `CONN-ADGUARD-HOME-AGENT-R006`: `tests/test_link_emission.py::test_a_rewrite_mints_the_shared_hostname_key_through_the_contract` — syncs recorded rewrites through the SDK runner and asserts the key node ids and `hasLinkKey` relationships match the contract's normalization of each domain; `::test_an_unusable_domain_is_refused_for_that_edge_not_the_run` asserts the per-edge refusal; `::test_the_rewrite_source_declares_a_peer_edge_of_the_contract` asserts the declaration.
+- `CONN-ADGUARD-HOME-AGENT-R004.1`: `tests/test_scion_0_17.py::test_the_scion_sdk_0_17_line_is_served` — parses pyproject.toml, asserts every scion-sdk requirement holds >=0.17.1,<0.18, reads uv.lock for a resolved scion-sdk of 0.17 or newer, and imports the SDK RefusalError the connector's refusals ride on.
+- `CONN-ADGUARD-HOME-AGENT-R006`: `tests/test_link_emission.py::test_a_rewrite_mints_the_shared_hostname_key_through_the_contract` — syncs recorded rewrites through the SDK runner and asserts the key node ids and `hasLinkKey` relationships match the contract's normalization of each domain; `::test_an_unusable_domain_is_refused_for_that_edge_not_the_run` asserts the per-edge refusal; `::test_the_rewrite_source_declares_a_peer_edge_of_the_contract` asserts the declaration; `::test_the_served_declaration_reads_back_with_its_edge` reads the served `connector://resources` declaration end to end and asserts the edge survives the round trip.
 
 ## Failure modes
 
