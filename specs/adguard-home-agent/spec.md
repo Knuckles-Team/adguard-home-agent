@@ -78,3 +78,28 @@ The connector must expose reviewed DNS-filter operations through one governed in
 | FR-002 | `CONN-ADGUARD-HOME-AGENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
 | FR-003 | `CONN-ADGUARD-HOME-AGENT-R003` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
 | FR-004 | `CONN-ADGUARD-HOME-AGENT-R004` | [plan.md](plan.md) | T-004 | [test-spec.md](test-spec.md) |
+
+## Cross-connector use cases
+
+The AdGuard Home rewrite class joins with the classes other fleet connectors serve through the shared hostname key of the network-edge link. Each competency question joins it with the classes of at least two other fleet connectors.
+
+### CQ-1 Which rewrite domains also appear as proxy routes and public DNS records?
+
+- Join keys: hostname:{fqdn} from the rewrite domain, lower-case, trailing dot removed, wildcard label kept (contract network-edge-link); the caddy-mcp route host matcher and the cloudflare-mcp record name carry the same key
+- OWL: AdGuardRewrite hasLinkKey LinkKey; the symmetric derived property sameHostname joins every record that shares the key node
+- SHACL: every rewrite record carries one hasLinkKey whose key starts with hostname:
+- UQL: SELECT ?r ?o WHERE { ?r a :AdGuardRewrite ; core:sameHostname ?o }
+
+### CQ-2 Which local rewrites shadow records that the authoritative DNS zones of technitium-dns-mcp serve?
+
+- Join keys: hostname:{fqdn} from the rewrite domain and from the technitium-dns-mcp record name with its zone
+- OWL: AdGuardRewrite hasLinkKey LinkKey; DnsRecord hasLinkKey LinkKey; sameHostname is derived over the shared key node
+- SHACL: two records with the same key node name the same lower-case fully qualified host
+- UQL: SELECT ?r ?d WHERE { ?r a :AdGuardRewrite ; core:sameHostname ?d . ?d a :DnsRecord }
+
+### CQ-3 Which rewrite domains are published through a tunnel of tunnel-manager and routed by a caddy-mcp upstream?
+
+- Join keys: hostname:{fqdn} from the rewrite domain, the tunnel public hostname of tunnel-manager and the route host matcher of caddy-mcp
+- OWL: AdGuardRewrite hasLinkKey LinkKey; HostGroup hasLinkKey LinkKey; Route hasLinkKey LinkKey; sameHostname is derived over the shared key node
+- SHACL: a wildcard rewrite keeps its literal wildcard label and joins only a record with that same wildcard key
+- UQL: SELECT ?r ?t ?u WHERE { ?r a :AdGuardRewrite ; core:sameHostname ?t, ?u . ?t a :HostGroup . ?u a :Route }

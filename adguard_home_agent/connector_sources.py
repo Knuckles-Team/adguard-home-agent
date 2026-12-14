@@ -16,6 +16,14 @@ SOURCES: tuple[Any, ...] = (
         source_id="adguard-home-rewrites",
         record_type="AdGuardRewrite",
         id_field="domain",
+        edges=[
+            {
+                "relationship": "hasLinkKey",
+                "target_field": "domain",
+                "contract": "network-edge-link",
+                "role": "peer",
+            }
+        ],
         preset={
             "doc_type": "dns_rewrite",
             "params_style": "args",
