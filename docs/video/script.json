@@ -1,0 +1,42 @@
+{
+  "topic": "adguard-home-agent — adguard home connector",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "Consolidated Action-Routed MCP Tools: Minimizes token overhead and eliminates tool bloat in LLM contexts by grouping methods into optimized, togglable tool modules."
+    },
+    {
+      "beat": "framing",
+      "source": "README.md",
+      "text": "adguard-home-agent serves its domain over MCP as an agent-connector-sdk connector."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "This server utilizes dynamic Action-Routed tools to optimize token overhead and maximize IDE compatibility."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "Detailed tool schemas, parameter shapes, and validation constraints are preserved in docs/mcp.md."
+    },
+    {
+      "beat": "connect",
+      "source": "README.md",
+      "text": "Integrated Graph Agent: Built-in Pydantic AI agent supporting the Agent Control Protocol (ACP) and standard Web interfaces (AG-UI)."
+    },
+    {
+      "beat": "use",
+      "source": "README.md",
+      "text": "Enterprise-Grade Security: Comprehensive support for Eunomia policies, OIDC token delegation, and granular execution context tracking."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "This agent wraps the AdGuard Home MCP Server for Agentic AI!"
+    }
+  ]
+}
