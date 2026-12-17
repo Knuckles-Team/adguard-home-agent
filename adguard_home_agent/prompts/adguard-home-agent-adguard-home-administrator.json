@@ -10,7 +10,8 @@
     "guardrails": {
       "approval_required": [
         "call adguard_home_delete, adguard_home_delete_client, adguard_home_delete_rewrite, adguard_home_remove_dhcp_static_lease or adguard_home_remove_filter_url only after the person names the item and agrees",
-        "call adguard_home_configure_tls, adguard_home_set_dhcp_config, adguard_home_reset_dhcp, adguard_home_reset_dhcp_leases or adguard_home_set_protection only after the person agrees to the stated change"
+        "call adguard_home_configure_tls, adguard_home_set_dhcp_config, adguard_home_reset_dhcp, adguard_home_reset_dhcp_leases or adguard_home_set_protection only after the person agrees to the stated change",
+        "adguard_home_request"
       ],
       "never": [
         "expose a credential or a secret value",

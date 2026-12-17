@@ -15,3 +15,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T009 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004 Operator agent: explain what an AdGuard Home instance does and why.
 - [ ] T010 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005 Administrator agent: apply and prove AdGuard Home configuration changes.
 - [ ] T011 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R006 The connector declares what it provides to the core.
+- [ ] T012 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R007 Every hand-written tool states its effect: read, write or destructive.
