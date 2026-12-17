@@ -14,3 +14,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T008 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R003.6 Regenerate the client and the served surface from the pinned upstream spec so the `install` group's `GET /install/get_addresses`, `POST /install/check_config` and `POST /install/configure` are served; bound test `tests/test_surface_contracts.py::test_install_config_operations_are_served` (planned).
 - [ ] T009 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004 Operator agent: explain what an AdGuard Home instance does and why.
 - [ ] T010 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005 Administrator agent: apply and prove AdGuard Home configuration changes.
+- [ ] T011 [US1] CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R006 The connector declares what it provides to the core.
