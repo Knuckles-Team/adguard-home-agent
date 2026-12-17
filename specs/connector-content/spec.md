@@ -36,11 +36,15 @@ The `adguard-home-agent` server serves its packaged skills, prompts and ontology
 
 - **FR-001**: Default content. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R001`.
 - **FR-002**: Pack extends only the core ontology. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R002`.
+- **FR-003**: Operator agent: explain what an AdGuard Home instance does and why. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004`.
+- **FR-004**: Administrator agent: apply and prove AdGuard Home configuration changes. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005`.
 
 ## Success Criteria
 
 - **SC-001**: `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R001`.
 - **SC-002**: No pack term redeclares a core term and no retired IRI base remains. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R002`.
+- **SC-003**: The prompt `adguard-home-agent-operator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004`.
+- **SC-004**: The prompt `adguard-home-agent-adguard-home-administrator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005`.
 
 ## Assumptions
 
@@ -53,3 +57,5 @@ The `adguard-home-agent` server serves its packaged skills, prompts and ontology
 |---|---|---|---|---|
 | FR-001 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R001` | [plan.md](plan.md) | T-001 | [test-spec.md](test-spec.md) |
 | FR-002 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
+| FR-003 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004` | [plan.md](plan.md) | T-003 | [test-spec.md](test-spec.md) |
+| FR-004 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005` | [plan.md](plan.md) | T-004 | [test-spec.md](test-spec.md) |

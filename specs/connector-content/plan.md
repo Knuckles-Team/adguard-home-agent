@@ -53,6 +53,8 @@ The repository pre-commit hooks apply: `ruff-format`, `connector-standard`, `sec
 ## Production caller chain
 
 1. `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R001`: pyproject scion_sdk.connector entry point adguard-home-agent -> adguard_home_agent/__init__.py::connector -> scion_sdk._connector_serve.build_server (L39), which serves the packaged skills, ontology and prompts (adguard_home_agent/skills, ontology, prompts).
+2. `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004`: MCP `prompts/list` -> `adguard_home_agent/prompts/adguard-home-agent-operator.json` served by the SDK from the package.
+3. `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005`: MCP `prompts/list` -> `adguard_home_agent/prompts/adguard-home-agent-adguard-home-administrator.json` served by the SDK from the package.
 
 ## Cross-repo seams
 

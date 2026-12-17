@@ -6,6 +6,8 @@ Governing spec: [spec.md](spec.md).
 |---|---|---|---|
 | T-001 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R001` | `tests/test_default_content_surfaces.py` | The listings include the packaged skills, ontology and prompts. |
 | T-002 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R002` | `tests/test_pack_extends_core.py` | No core term is redeclared and no retired IRI base remains. |
+| T-003 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R004` | `tests/test_agent_rows.py` | The prompt `adguard-home-agent-operator` has exactly one row and the row names only tools the prompt holds. |
+| T-004 | `CONN-ADGUARD-HOME-AGENT-CONNECTOR-CONTENT-R005` | `tests/test_agent_rows.py` | The prompt `adguard-home-agent-adguard-home-administrator` has exactly one row and the row names only tools the prompt holds. |
 
 ## Row test entries
 
