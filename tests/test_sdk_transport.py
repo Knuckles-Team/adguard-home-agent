@@ -73,7 +73,7 @@ def test_request_shapes_are_unchanged():
     assert seen["path"] == "/control/protection"
     assert seen["body"] == {"enabled": True, "duration": 5}
 
-    assert _api(lambda _r: httpx.Response(204)).clear_cache() == {"status": "success"}
+    assert _api(lambda _r: httpx.Response(204))._clear_cache() == {"status": "success"}
     assert (
         _api(lambda _r: httpx.Response(200, text=" ")).get_stats()["message"]
         == "Empty response"

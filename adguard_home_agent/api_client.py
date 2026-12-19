@@ -7,6 +7,14 @@ from typing import Any
 import httpx
 from scion_sdk.httpsupport.api_client import BaseApiClient
 from scion_sdk.httpsupport.auth import BasicAuth
+from scion_sdk.mcp.destructive import destructive_operation
+
+from adguard_home_agent.closed_views import (
+    AppleProfileReceipt,
+    QueryLogConfigView,
+    StatsConfigView,
+    TlsConfigureReceipt,
+)
 
 __version__ = _v("adguard-home-agent")
 
@@ -61,6 +69,26 @@ class Api(BaseApiClient):
                 "text": response.text[:1000],
             }
 
+    # Row CONN-ADGUARD-HOME-AGENT-R007: the verb shortcuts are redeclared on
+    # the client class so every declaration sits on this connector's own
+    # methods and the SDK mixin is never mutated. The effects table sets their
+    # verbs and applies the destructive declaration at import time.
+    def post(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a POST request to one endpoint."""
+        return super().post(endpoint, **kwargs)
+
+    def put(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a PUT request to one endpoint."""
+        return super().put(endpoint, **kwargs)
+
+    def patch(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a PATCH request to one endpoint."""
+        return super().patch(endpoint, **kwargs)
+
+    def delete(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a DELETE request to one endpoint."""
+        return super().delete(endpoint, **kwargs)
+
     def get_version(self) -> dict[str, Any]:
         """Get AdGuard Home status/version."""
         return self.request("GET", "/control/status")
@@ -86,11 +114,18 @@ class Api(BaseApiClient):
             data["duration"] = duration
         return self.request("POST", "/control/protection", data=data)
 
-    def clear_cache(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it clears the DNS cache), so
+    # it carries the explicit destructive declaration and its hand-registered
+    # tool is served destructive behind the confirmation gate.
+    @destructive_operation
+    def _clear_cache(self) -> dict[str, Any]:
         """Clear DNS cache."""
         return self.request("POST", "/control/cache_clear")
 
-    def test_upstream_dns(self, upstreams: list[str]) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it tests
+    # the upstream configuration and changes no state — so it stays a read
+    # and its hand-registered tool is served read-only.
+    def _test_upstream_dns(self, upstreams: list[str]) -> dict[str, Any]:
         """Test upstream configuration."""
         data = {"upstream_dns": upstreams}
         return self.request("POST", "/control/test_upstream_dns", data=data)
@@ -159,7 +194,11 @@ class Api(BaseApiClient):
             data={"url": url, "whitelist": whitelist},
         )
 
-    def refresh_filters(self, whitelist: bool = False) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it refreshes every filter
+    # list), so it carries the explicit destructive declaration and its
+    # hand-registered tool is served destructive behind the confirmation gate.
+    @destructive_operation
+    def _refresh_filters(self, whitelist: bool = False) -> dict[str, Any]:
         """Refresh all filters."""
         return self.request(
             "POST", "/control/filtering/refresh", data={"whitelist": whitelist}
@@ -271,9 +310,14 @@ class Api(BaseApiClient):
 
         return self.request("GET", "/control/querylog", params=params)
 
-    def get_query_log_config(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a configuration read, so its served
+    # shape is the closed named model; the hand-registered tool returns the
+    # model and the client method returns it too.
+    def _get_query_log_config(self) -> QueryLogConfigView:
         """Get query log configuration."""
-        return self.request("GET", "/control/querylog/config")
+        return QueryLogConfigView.from_upstream(
+            self.request("GET", "/control/querylog/config")
+        )
 
     def set_query_log_config(
         self, enabled: bool, interval: int, anonymize_client_ip: bool
@@ -290,9 +334,14 @@ class Api(BaseApiClient):
         """Reset all statistics to zeroes."""
         return self.request("POST", "/control/stats_reset")
 
-    def get_stats_config(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a configuration read, so its served
+    # shape is the closed named model; the hand-registered tool returns the
+    # model and the client method returns it too.
+    def _get_stats_config(self) -> StatsConfigView:
         """Get statistics parameters."""
-        return self.request("GET", "/control/stats/config")
+        return StatsConfigView.from_upstream(
+            self.request("GET", "/control/stats/config")
+        )
 
     def set_stats_config(self, interval: int) -> dict[str, Any]:
         """Set statistics parameters."""
@@ -300,7 +349,11 @@ class Api(BaseApiClient):
             "PUT", "/control/stats/config/update", data={"interval": interval}
         )
 
-    def clear_query_log(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it empties the query log), so
+    # it carries the explicit destructive declaration and its hand-registered
+    # tool is served destructive behind the confirmation gate.
+    @destructive_operation
+    def _clear_query_log(self) -> dict[str, Any]:
         """Clear query log."""
         return self.request("POST", "/control/querylog_clear")
 
@@ -358,7 +411,11 @@ class Api(BaseApiClient):
         """Get access list."""
         return self.request("GET", "/control/access/list")
 
-    def set_access_list(
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it replaces the access list),
+    # so it carries the explicit destructive declaration and its
+    # hand-registered tool is served destructive behind the confirmation gate.
+    @destructive_operation
+    def _set_access_list(
         self,
         allowed_clients: list[str] | None = None,
         disallowed_clients: list[str] | None = None,
@@ -374,7 +431,10 @@ class Api(BaseApiClient):
         }
         return self.request("POST", "/control/access/set", data=data)
 
-    def search_clients(self, query: str) -> list[dict[str, Any]]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
+    # searches clients and changes no state — so it stays a read and its
+    # hand-registered tool is served read-only.
+    def _search_clients(self, query: str) -> list[dict[str, Any]]:
         """Search for clients."""
 
         return self.request("POST", "/control/clients/search", data={"name": query})
@@ -393,7 +453,12 @@ class Api(BaseApiClient):
             "POST", "/control/login", data={"name": user, "password": password}
         )
 
-    def logout(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it ends the administrator
+    # session) even though its verb is a read verb, so it carries the explicit
+    # destructive declaration and its hand-registered tool is served
+    # destructive behind the confirmation gate.
+    @destructive_operation
+    def _logout(self) -> dict[str, Any]:
         """Perform administrator log-out."""
         return self.request("GET", "/control/logout")
 
@@ -401,7 +466,10 @@ class Api(BaseApiClient):
         """Get available interfaces."""
         return self.request("GET", "/control/dhcp/interfaces")
 
-    def find_active_dhcp(self, interface: str) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
+    # searches for an active DHCP server and changes no state — so it stays a
+    # read and its hand-registered tool is served read-only.
+    def _find_active_dhcp(self, interface: str) -> dict[str, Any]:
         """Search for an active DHCP server on the network."""
         return self.request(
             "POST", "/control/dhcp/find_active_dhcp", data={"interface": interface}
@@ -439,22 +507,47 @@ class Api(BaseApiClient):
         """Returns TLS configuration and its status."""
         return self.request("GET", "/control/tls/status")
 
-    def configure_tls(self, config: dict[str, Any]) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it replaces the TLS
+    # configuration), so it carries the explicit destructive declaration and
+    # its hand-registered tool is served destructive behind the confirmation
+    # gate. The endpoint answers with a status envelope, so the served shape
+    # is the closed receipt model.
+    @destructive_operation
+    def _configure_tls(self, config: dict[str, Any]) -> TlsConfigureReceipt:
         """Updates current TLS configuration."""
-        return self.request("POST", "/control/tls/configure", data=config)
+        return TlsConfigureReceipt.from_upstream(
+            self.request("POST", "/control/tls/configure", data=config)
+        )
 
-    def validate_tls(self, config: dict[str, Any]) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
+    # validates a configuration and changes no state — so it stays a read and
+    # its hand-registered tool is served read-only.
+    def _validate_tls(self, config: dict[str, Any]) -> dict[str, Any]:
         """Checks if the current TLS configuration is valid."""
         return self.request("POST", "/control/tls/validate", data=config)
 
-    def get_doh_mobile_config(self, host: str, client_id: str) -> Any:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: value-bearing — the endpoint returns
+    # a free-form Apple profile document, a payload that cannot be closed
+    # into fixed fields, so the tool is destructive behind its confirmation
+    # gate and serves the closed receipt model.
+    @destructive_operation
+    def _get_doh_mobile_config(self, host: str, client_id: str) -> AppleProfileReceipt:
         """Get DNS over HTTPS .mobileconfig."""
 
         params = {"host": host, "client_id": client_id}
 
-        return self.request("GET", "/control/apple/doh.mobileconfig", params=params)
+        return AppleProfileReceipt.from_upstream(
+            self.request("GET", "/control/apple/doh.mobileconfig", params=params)
+        )
 
-    def get_dot_mobile_config(self, host: str, client_id: str) -> Any:
+    # Row CONN-ADGUARD-HOME-AGENT-R007: value-bearing — the endpoint returns
+    # a free-form Apple profile document, a payload that cannot be closed
+    # into fixed fields, so the tool is destructive behind its confirmation
+    # gate and serves the closed receipt model.
+    @destructive_operation
+    def _get_dot_mobile_config(self, host: str, client_id: str) -> AppleProfileReceipt:
         """Get DNS over TLS .mobileconfig."""
         params = {"host": host, "client_id": client_id}
-        return self.request("GET", "/control/apple/dot.mobileconfig", params=params)
+        return AppleProfileReceipt.from_upstream(
+            self.request("GET", "/control/apple/dot.mobileconfig", params=params)
+        )
