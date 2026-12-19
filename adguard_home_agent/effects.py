@@ -32,7 +32,7 @@ from typing import Any
 
 from scion_sdk.mcp.destructive import destructive_operation
 
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 
 #: Row: CONN-ADGUARD-HOME-AGENT-R007
 #: The explicit per-method verb table: every method of the client class the
@@ -71,6 +71,7 @@ VERBS: dict[str, str] = {
     "add_client": "POST",
     "update_client": "POST",
     "delete_client": "POST",
+    "set_access_list": "POST",
     "set_filtering_config": "POST",
     "add_filter_url": "POST",
     "remove_filter_url": "POST",
@@ -102,7 +103,6 @@ VERBS: dict[str, str] = {
     "_clear_query_log": "POST",
     "_refresh_filters": "POST",
     "_configure_tls": "POST",
-    "_set_access_list": "POST",
     "_test_upstream_dns": "POST",
     "_validate_tls": "POST",
     "_find_active_dhcp": "POST",

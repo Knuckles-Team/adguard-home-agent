@@ -19,7 +19,7 @@ from scion_sdk.connector import build_server
 from scion_sdk.mcp.destructive import is_declared_destructive
 
 from adguard_home_agent import auth
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 from adguard_home_agent.closed_views import (
     AppleProfileReceipt,
     QueryLogConfigView,
@@ -29,9 +29,10 @@ from adguard_home_agent.closed_views import (
 
 #: The explicit tool-to-effect table over ALL served tools:
 #: tool name -> (read_only_hint, destructive_hint, the Api method behind it).
-#: Reads stay reads; the conflict class (served read-only AND destructive,
-#: gated) and every write are destructive; the four flagged configuration
-#: reads and the TLS receipt serve closed named models.
+#: Reads stay reads; every write and every value-bearing read is served
+#: destructive and NOT read-only (the declaration decides, never the name);
+#: the four flagged configuration reads and the TLS receipt serve closed
+#: named models.
 EFFECT_TABLE: dict[str, tuple[bool, bool, str]] = {
     # Provably clean reads, served read-only.
     "adguard_home_access_list": (True, False, "access_list"),
@@ -70,15 +71,15 @@ EFFECT_TABLE: dict[str, tuple[bool, bool, str]] = {
     # Configuration reads with closed named models, served read-only.
     "adguard_home_get_query_log_config": (True, False, "_get_query_log_config"),
     "adguard_home_get_stats_config": (True, False, "_get_stats_config"),
-    # The conflict class: served read-only AND destructive, gated.
-    "adguard_home_clear_cache": (True, True, "_clear_cache"),
-    "adguard_home_clear_query_log": (True, True, "_clear_query_log"),
-    "adguard_home_configure_tls": (True, True, "_configure_tls"),
-    "adguard_home_refresh_filters": (True, True, "_refresh_filters"),
-    "adguard_home_set_access_list": (True, True, "_set_access_list"),
+    # Writes whose names carry no write token: served destructive, gated.
+    "adguard_home_clear_cache": (False, True, "_clear_cache"),
+    "adguard_home_clear_query_log": (False, True, "_clear_query_log"),
+    "adguard_home_configure_tls": (False, True, "_configure_tls"),
+    "adguard_home_refresh_filters": (False, True, "_refresh_filters"),
+    "adguard_home_set_access_list": (False, True, "set_access_list"),
     # Value-bearing: free-form Apple profile documents, destructive, gated.
-    "adguard_home_get_doh_mobile_config": (True, True, "_get_doh_mobile_config"),
-    "adguard_home_get_dot_mobile_config": (True, True, "_get_dot_mobile_config"),
+    "adguard_home_get_doh_mobile_config": (False, True, "_get_doh_mobile_config"),
+    "adguard_home_get_dot_mobile_config": (False, True, "_get_dot_mobile_config"),
     # Writes, served destructive and gated.
     "adguard_home_add_client": (False, True, "add_client"),
     "adguard_home_add_dhcp_static_lease": (False, True, "add_dhcp_static_lease"),
@@ -227,7 +228,12 @@ def test_the_config_reads_serve_closed_named_models():
     served = _served()
     for name, fields in CLOSED_MODELS.items():
         tool = served[name]
-        assert tool.annotations.read_only_hint is True, name
+        # The served effect is the declared one (the enumeration test holds
+        # the table to the served surface); what this test holds is the
+        # served shape: the closed model, exactly its allowlisted fields.
+        read_only, destructive, _method = EFFECT_TABLE[name]
+        assert tool.annotations.read_only_hint is read_only, name
+        assert tool.annotations.destructive_hint is destructive, name
         schema = tool.output_schema or {}
         properties = schema.get("properties") or {}
         assert set(properties) == fields, f"{name}: served fields differ from the model"

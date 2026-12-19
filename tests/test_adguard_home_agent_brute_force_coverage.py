@@ -16,7 +16,7 @@ def mock_session():
 
 
 def test_adguard_api_brute_force(mock_session):
-    from adguard_home_agent.api_client import Api
+    from adguard_home_agent.api.api_client import Api
 
     api_instance = Api(
         base_url="http://test",
@@ -54,7 +54,7 @@ def test_adguard_api_brute_force(mock_session):
 
 
 def test_adguard_api_errors(mock_session):
-    from adguard_home_agent.api_client import Api
+    from adguard_home_agent.api.api_client import Api
 
     api_instance = Api(base_url="http://test")
 

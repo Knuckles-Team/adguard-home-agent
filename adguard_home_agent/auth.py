@@ -2,7 +2,7 @@
 
 from scion_sdk.config import setting
 
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 
 
 def get_client() -> Api:

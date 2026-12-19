@@ -9,8 +9,11 @@
 # these operations from the generated surface (the client methods are private)
 # and serves each tool here with:
 #
-# * an explicit effect annotation (the checker's name rule and the operation's
-#   truth both satisfied),
+# * an explicit effect annotation, stated from the operation's truth and the
+#   explicit declaration on its client method: the served effect follows the
+#   declaration, never the tool name, so a destructive operation is served
+#   destructive and NOT read-only (a tool that is read-only cannot be
+#   destructive),
 # * the closed named output model as its return type where the served shape is
 #   a configuration read or a receipt the checker requires closed,
 # * the SDK confirmation gate (``guard_destructive``) for every destructive
@@ -41,13 +44,10 @@ _TAGS = {"api", GRANULAR_TAG, OPERATION_TAG, GATED_TAG}
 
 #: A provably clean read: served read-only, no gate.
 READ_ONLY = {"readOnlyHint": True, "destructiveHint": False}
-#: The conflict class: the served-surface checker's name rule classes the tool
-#: as a read (its name carries no write token) while the operation truthfully
-#: writes or returns a payload that could hold a secret-capable value, so the
-#: tool is served read-only AND destructive and gated; the gate, not the
-#: annotation, is the protection.
-CONFLICT = {"readOnlyHint": True, "destructiveHint": True}
-#: A write the checker names as such: served destructive, not read-only.
+#: A destructive operation: a write, or a read whose payload could hold a
+#: secret-capable value. Served destructive and NOT read-only — read-only and
+#: destructive together say nothing — and gated: the call is refused unless
+#: the live caller confirmed.
 WRITE = {"readOnlyHint": False, "destructiveHint": True}
 
 _CONFIRM_DESCRIPTION = (
@@ -59,8 +59,8 @@ _CONFIRM_DESCRIPTION = (
 def register_hand_served_tools(mcp: FastMCP) -> None:
     """Register the hand-served tools with their effects and closed models."""
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; conflict class.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_clear_cache(
         ctx: Context,
         confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
@@ -76,8 +76,8 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._clear_cache)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; conflict class.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_clear_query_log(
         ctx: Context,
         confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
@@ -93,8 +93,8 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._clear_query_log)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; conflict class.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_refresh_filters(
         ctx: Context,
         whitelist: bool = False,
@@ -113,10 +113,10 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._refresh_filters, whitelist)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; conflict class. The name
-    # carries the token "config", so the served shape is the closed receipt
-    # model.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; served destructive, gated.
+    # The name carries the token "config", so the served shape is the closed
+    # receipt model.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_configure_tls(
         ctx: Context,
         config: dict[str, Any],
@@ -135,40 +135,6 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
         if refused is not None:
             return refused
         return await run_blocking(client._configure_tls, config)
-
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a write; conflict class.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
-    async def adguard_home_set_access_list(
-        ctx: Context,
-        allowed_clients: list[str] | None = None,
-        disallowed_clients: list[str] | None = None,
-        blocked_hosts: list[str] | None = None,
-        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
-        client=Depends(get_client),
-    ) -> dict[str, Any]:
-        """Set the access list.
-
-        Destructive: it replaces the access list. Refused unless the live
-        caller confirmed.
-        """
-        refused = await guard_destructive(
-            ctx,
-            "set_access_list",
-            {
-                "allowed_clients": allowed_clients,
-                "disallowed_clients": disallowed_clients,
-                "blocked_hosts": blocked_hosts,
-            },
-            confirm=confirm,
-        )
-        if refused is not None:
-            return refused
-        return await run_blocking(
-            client._set_access_list,
-            allowed_clients,
-            disallowed_clients,
-            blocked_hosts,
-        )
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST; served
     # read-only, no gate.
@@ -251,7 +217,7 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
     # Row CONN-ADGUARD-HOME-AGENT-R007: value-bearing — the endpoint returns
     # a free-form Apple profile document — so the tool is destructive behind
     # the confirmation gate and serves the closed receipt model.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_get_doh_mobile_config(
         ctx: Context,
         host: str,
@@ -279,7 +245,7 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
     # Row CONN-ADGUARD-HOME-AGENT-R007: value-bearing — the endpoint returns
     # a free-form Apple profile document — so the tool is destructive behind
     # the confirmation gate and serves the closed receipt model.
-    @mcp.tool(tags=_TAGS, annotations=CONFLICT)
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_get_dot_mobile_config(
         ctx: Context,
         host: str,

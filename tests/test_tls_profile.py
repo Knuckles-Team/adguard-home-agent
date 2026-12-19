@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 from scion_sdk.httpsupport.api_client import BaseApiClient
 
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 from adguard_home_agent.auth import get_client
 
 

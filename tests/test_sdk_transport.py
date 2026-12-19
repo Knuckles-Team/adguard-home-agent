@@ -9,7 +9,7 @@ import pytest
 from scion_sdk.httpsupport.api_client import BaseApiClient
 
 import adguard_home_agent
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 

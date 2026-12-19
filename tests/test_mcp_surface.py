@@ -4,17 +4,18 @@ import asyncio
 import sys
 from unittest.mock import patch
 
-import adguard_home_agent.auth
 from fastmcp import Client
-
-from adguard_home_agent.api_client import Api
 from scion_sdk.connector import build_server
 
+import adguard_home_agent.auth
+from adguard_home_agent.api.api_client import Api
 
 
 def _server():
     with patch.object(sys, "argv", ["adguard-home-agent", "--transport", "stdio"]):
-        return build_server("adguard_home_agent", command_args=['--transport', 'stdio'])[1]
+        return build_server(
+            "adguard_home_agent", command_args=["--transport", "stdio"]
+        )[1]
 
 
 def _tools():
