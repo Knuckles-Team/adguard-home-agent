@@ -9,7 +9,7 @@ import pytest
 from scion_sdk.httpsupport.api_client import BaseApiClient
 
 import adguard_home_agent
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -73,7 +73,7 @@ def test_request_shapes_are_unchanged():
     assert seen["path"] == "/control/protection"
     assert seen["body"] == {"enabled": True, "duration": 5}
 
-    assert _api(lambda _r: httpx.Response(204)).clear_cache() == {"status": "success"}
+    assert _api(lambda _r: httpx.Response(204))._clear_cache() == {"status": "success"}
     assert (
         _api(lambda _r: httpx.Response(200, text=" ")).get_stats()["message"]
         == "Empty response"

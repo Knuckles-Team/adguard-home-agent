@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from adguard_home_agent.api_client import Api
+from adguard_home_agent.api.api_client import Api
 
 
 @pytest.fixture
