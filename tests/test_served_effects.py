@@ -8,6 +8,7 @@ tool that leaves the table, or an annotation that leaves the table, fails.
 """
 
 import asyncio
+import json
 import secrets
 import sys
 from typing import Any
@@ -387,6 +388,37 @@ def test_a_clean_read_post_needs_no_confirmation(monkeypatch):
     result = asyncio.run(_call()).data
     assert result == {"ok": True}, "a provably clean read POST was gated or altered"
     assert served_read_only(), "the clean read POST is not served read-only"
+
+
+def test_upstream_dns():
+    """The upstream-DNS test operation, restored under its original name.
+
+    The base served this operation as the public client method
+    ``test_upstream_dns``; row CONN-ADGUARD-HOME-AGENT-R007 privated it
+    (``_test_upstream_dns``) so the hand-registered tool
+    ``adguard_home_test_upstream_dns`` serves it read-only. This test
+    restores the name as a real test of the operation's original contract:
+    it POSTs the upstreams to the control endpoint under the ``upstream_dns``
+    key and returns the upstream's answer unchanged.
+    """
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"upstreams": {"dns.example": "ok"}})
+
+    api = Api("http://adguard.test", transport=httpx.MockTransport(handler))
+    result = api._test_upstream_dns(["dns.example"])
+    assert result == {"upstreams": {"dns.example": "ok"}}, (
+        "the operation must return the upstream's test result unchanged"
+    )
+    assert len(seen) == 1, "the operation must make exactly one upstream call"
+    request = seen[0]
+    assert request.method == "POST"
+    assert request.url.path == "/control/test_upstream_dns"
+    assert json.loads(request.content) == {"upstream_dns": ["dns.example"]}, (
+        "the request must carry the upstreams under the upstream_dns key"
+    )
 
 
 def served_read_only() -> bool:
