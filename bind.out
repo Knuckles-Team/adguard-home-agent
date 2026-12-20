@@ -1,0 +1,8 @@
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_every_served_tool_matches_the_effect_table
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_every_destructive_tool_carries_an_explicit_declaration
+FAIL CONN-ADGUARD-HOME-AGENT-R007: CLAIM is not verbatim from the row text
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_a_new_upstream_field_cannot_leak_through_a_closed_model
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_a_modeled_tool_returns_the_model_not_the_raw_payload
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_a_destructive_call_is_refused_without_confirmation
+ok   CONN-ADGUARD-HOME-AGENT-R007 test_a_clean_read_post_needs_no_confirmation
+bindings: 7 checked, 1 failed

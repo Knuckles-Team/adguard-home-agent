@@ -1,0 +1,47 @@
+/var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+bringing up nodes...
+bringing up nodes...
+
+...................................................                      [100%]
+=============================== warnings summary ===============================
+tests/test_link_emission.py: 1 warning
+tests/test_default_content_surfaces.py: 1 warning
+tests/test_mcp_surface.py: 4 warnings
+tests/test_served_effects.py: 10 warnings
+: 5 warnings
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/scion_sdk/mcp/content.py:140: FastMCPDeprecationWarning: `SkillsDirectoryProvider` is deprecated and will be removed in FastMCP 4.3. Replace it with `from fastmcp.skills.provider import SkillsDirectoryProvider` and `SkillsDirectoryProvider(['/var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/adguard_home_agent/skills'])`. The replacement serves skills through the MCP skills extension as well as `skill://` resources, and it stops the server at startup if a folder is not a valid Agent Skill (https://agentskills.io/specification). Every skill folder found already passes.
+    mcp.add_provider(SkillsDirectoryProvider(skills_root))
+
+tests/test_mcp_surface.py::test_no_action_routed_tools
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/tests/test_mcp_surface.py:41: FastMCPDeprecationWarning: Accessing `Tool.inputSchema` is deprecated; MCP SDK v2 renamed this field to `input_schema`. Update your code to read `.input_schema` instead.
+    assert "action" not in tool.inputSchema.get("properties", {})
+
+tests/test_mcp_surface.py::test_read_operations_are_annotated_read_only
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/tests/test_mcp_surface.py:47: FastMCPDeprecationWarning: Accessing `ToolAnnotations.readOnlyHint` is deprecated; MCP SDK v2 renamed this field to `read_only_hint`. Update your code to read `.read_only_hint` instead.
+    assert tool.annotations.readOnlyHint is True
+
+tests/test_served_effects.py::test_a_modeled_tool_returns_the_model_not_the_raw_payload
+tests/test_mcp_surface.py::test_dispatch_calls_the_client
+tests/test_served_effects.py::test_a_destructive_call_is_refused_without_confirmation
+tests/test_served_effects.py::test_a_clean_read_post_needs_no_confirmation
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/fastmcp/server/context.py:1412: MCPDeprecationWarning: The logging capability is deprecated as of 2026-07-28 (SEP-2577).
+    await session.send_log_message(  # ty: ignore[deprecated]
+
+tests/test_served_effects.py::test_a_destructive_call_is_refused_without_confirmation
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-closed-adguard/adguard-home-agent/.venv/lib/python3.14/site-packages/fastmcp/tools/base.py:141: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `AppleProfileReceipt` - serialized value may not be as expected [input_value={'cancelled': True, 'oper... to confirm explicitly'}, input_type=dict])
+    payload = serializer.to_json(data)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 28 warnings in 13.64s
