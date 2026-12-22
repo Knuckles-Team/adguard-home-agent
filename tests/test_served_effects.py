@@ -15,8 +15,10 @@ from typing import Any
 from unittest.mock import patch
 
 import httpx
+import pytest
 from fastmcp import Client
 from scion_sdk.connector import build_server
+from scion_sdk.ingest import load_declaration
 from scion_sdk.mcp.destructive import is_declared_destructive
 
 from adguard_home_agent import auth
@@ -25,7 +27,7 @@ from adguard_home_agent.closed_views import (
     AppleProfileReceipt,
     QueryLogConfigView,
     StatsConfigView,
-    TlsConfigureReceipt,
+    TlsView,
 )
 
 #: The explicit tool-to-effect table over ALL served tools:
@@ -38,8 +40,8 @@ EFFECT_TABLE: dict[str, tuple[bool, bool, str]] = {
     # Provably clean reads, served read-only.
     "adguard_home_access_list": (True, False, "access_list"),
     "adguard_home_check_host_filtering": (True, False, "check_host_filtering"),
-    "adguard_home_find_active_dhcp": (True, False, "_find_active_dhcp"),
-    "adguard_home_get": (True, False, "get"),
+    "adguard_home_find_active_dhcp": (False, True, "_find_active_dhcp"),
+    "adguard_home_get": (False, True, "get"),
     "adguard_home_get_all_blocked_services": (True, False, "get_all_blocked_services"),
     "adguard_home_get_blocked_services_list": (
         True,
@@ -61,14 +63,14 @@ EFFECT_TABLE: dict[str, tuple[bool, bool, str]] = {
     ),
     "adguard_home_get_safesearch_status": (True, False, "get_safesearch_status"),
     "adguard_home_get_stats": (True, False, "get_stats"),
-    "adguard_home_get_tls_status": (True, False, "get_tls_status"),
+    "adguard_home_get_tls_status": (True, False, "_get_tls_status"),
     "adguard_home_get_version": (True, False, "get_version"),
-    "adguard_home_head": (True, False, "head"),
+    "adguard_home_head": (False, True, "head"),
     "adguard_home_list_clients": (True, False, "list_clients"),
     "adguard_home_list_rewrites": (True, False, "list_rewrites"),
-    "adguard_home_test_upstream_dns": (True, False, "_test_upstream_dns"),
-    "adguard_home_validate_tls": (True, False, "_validate_tls"),
-    "adguard_home_search_clients": (True, False, "_search_clients"),
+    "adguard_home_test_upstream_dns": (False, True, "_test_upstream_dns"),
+    "adguard_home_validate_tls": (False, True, "_validate_tls"),
+    "adguard_home_search_clients": (False, True, "_search_clients"),
     # Configuration reads with closed named models, served read-only.
     "adguard_home_get_query_log_config": (True, False, "_get_query_log_config"),
     "adguard_home_get_stats_config": (True, False, "_get_stats_config"),
@@ -150,7 +152,26 @@ _QUERY_LOG_FIELDS = {
 }
 _STATS_FIELDS = {"enabled", "interval", "ignored", "ignored_enabled"}
 _RECEIPT_FIELDS = {"status", "content_type", "text"}
-_TLS_FIELDS = {"status", "message"}
+_TLS_FIELDS = {
+    "enabled",
+    "server_name",
+    "force_https",
+    "port_https",
+    "port_dns_over_tls",
+    "port_dns_over_quic",
+    "port_dnscrypt",
+    "serve_plain_dns",
+    "certificate_path",
+    "valid_cert",
+    "valid_chain",
+    "valid_pair",
+    "subject",
+    "issuer",
+    "not_before",
+    "not_after",
+    "dns_names",
+    "warning_validation",
+}
 
 #: The served shape of every flagged tool: exact field names of its closed
 #: named model. No field is named secret, token, password, key or credential.
@@ -160,6 +181,8 @@ CLOSED_MODELS: dict[str, set[str]] = {
     "adguard_home_get_doh_mobile_config": _RECEIPT_FIELDS,
     "adguard_home_get_dot_mobile_config": _RECEIPT_FIELDS,
     "adguard_home_configure_tls": _TLS_FIELDS,
+    "adguard_home_get_tls_status": _TLS_FIELDS,
+    "adguard_home_validate_tls": _TLS_FIELDS,
 }
 
 _FORBIDDEN_FIELD_WORDS = ("secret", "token", "password", "key", "credential")
@@ -180,7 +203,7 @@ def _served() -> dict[str, Any]:
     return asyncio.run(_list())
 
 
-def _fake_api(monkeypatch, payload: dict[str, Any]) -> None:
+def _fake_api(monkeypatch, payload: Any) -> None:
     """Point the client factory at a real Api on a mocked transport."""
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -295,9 +318,10 @@ def test_a_new_upstream_field_cannot_leak_through_a_closed_model():
     assert set(stats.model_dump()) == _STATS_FIELDS
     assert minted not in stats.model_dump_json()
 
-    tls = TlsConfigureReceipt.from_upstream(
-        {"status": "success", "message": "", "credential": minted}
+    tls = TlsView.from_upstream(
+        {"enabled": True, "private_key": minted, "certificate_chain": minted}
     )
+    assert tls.enabled is True
     assert set(tls.model_dump()) == _TLS_FIELDS
     assert minted not in tls.model_dump_json()
 
@@ -375,19 +399,52 @@ def test_a_destructive_call_is_refused_without_confirmation(monkeypatch):
     assert refused.structured_content.get("operation") == "get_doh_mobile_config"
 
 
-# spec: CONN-ADGUARD-HOME-AGENT-R007
-def test_a_clean_read_post_needs_no_confirmation(monkeypatch):
-    _fake_api(monkeypatch, {"ok": True})
+# spec: CONN-ADGUARD-HOME-AGENT-R010
+@pytest.mark.parametrize(
+    ("name", "arguments"),
+    [
+        ("adguard_home_test_upstream_dns", {"upstreams": ["dns.example"]}),
+        ("adguard_home_validate_tls", {"config": {"enabled": True}}),
+        ("adguard_home_find_active_dhcp", {"interface": "eth0"}),
+        ("adguard_home_search_clients", {"query": "192.0.2.9"}),
+    ],
+)
+def test_a_post_that_changes_no_setting_still_needs_confirmation(
+    monkeypatch, name, arguments
+):
+    _fake_api(monkeypatch, {"enabled": True})
+
+    async def _call(extra: dict[str, Any]):
+        async with Client(_server()) as client:
+            return await client.call_tool(
+                name,
+                {**arguments, **extra},
+                meta={"arbora/approval_ref": "test-approval"},
+            )
+
+    refused = asyncio.run(_call({})).structured_content
+    assert refused["cancelled"] is True, name
+    done = asyncio.run(_call({"confirm": True})).structured_content
+    assert done["enabled"] is True, name
+
+
+# spec: CONN-ADGUARD-HOME-AGENT-R010
+@pytest.mark.parametrize("stored", [[{"domain": "a.example", "answer": "192.0.2.1"}], []])
+def test_the_rewrite_list_is_served_with_its_length(monkeypatch, stored):
+    _fake_api(monkeypatch, stored)
 
     async def _call():
         async with Client(_server()) as client:
-            return await client.call_tool(
-                "adguard_home_test_upstream_dns", {"upstreams": ["dns.example"]}
-            )
+            return await client.call_tool("adguard_home_list_rewrites", {})
 
-    result = asyncio.run(_call()).data
-    assert result == {"ok": True}, "a provably clean read POST was gated or altered"
-    assert served_read_only(), "the clean read POST is not served read-only"
+    served = asyncio.run(_call()).structured_content
+    assert served["count"] == len(stored)
+    source = load_declaration("adguard_home_agent").source("adguard-home-rewrites")
+    assert source is not None
+    assert served[source.records_path] == served["result"], "the source reads another field"
+    assert [r["domain"] for r in served["result"]] == [
+        r["domain"] for r in stored
+    ]
 
 
 def test_upstream_dns():
@@ -396,7 +453,7 @@ def test_upstream_dns():
     The base served this operation as the public client method
     ``test_upstream_dns``; row CONN-ADGUARD-HOME-AGENT-R007 privated it
     (``_test_upstream_dns``) so the hand-registered tool
-    ``adguard_home_test_upstream_dns`` serves it read-only. This test
+    ``adguard_home_test_upstream_dns`` serves it. This test
     restores the name as a real test of the operation's original contract:
     it POSTs the upstreams to the control endpoint under the ``upstream_dns``
     key and returns the upstream's answer unchanged.
@@ -416,15 +473,7 @@ def test_upstream_dns():
     request = seen[0]
     assert request.method == "POST"
     assert request.url.path == "/control/test_upstream_dns"
-    assert json.loads(request.content) == {"upstream_dns": ["dns.example"]}, (
-        "the request must carry the upstreams under the upstream_dns key"
-    )
-
-
-def served_read_only() -> bool:
-    served = _served()
-    tool = served["adguard_home_test_upstream_dns"]
-    return (
-        tool.annotations.read_only_hint is True
-        and tool.annotations.destructive_hint is False
-    )
+    assert json.loads(request.content) == {
+        "upstream_dns": ["dns.example"],
+        "bootstrap_dns": [],
+    }, "the request must carry the two fields the server requires"

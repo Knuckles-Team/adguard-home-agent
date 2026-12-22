@@ -103,3 +103,7 @@ The AdGuard Home rewrite class joins with the classes other fleet connectors ser
 - OWL: AdGuardRewrite hasLinkKey LinkKey; HostGroup hasLinkKey LinkKey; Route hasLinkKey LinkKey; sameHostname is derived over the shared key node
 - SHACL: a wildcard rewrite keeps its literal wildcard label and joins only a record with that same wildcard key
 - UQL: SELECT ?r ?t ?u WHERE { ?r a :AdGuardRewrite ; core:sameHostname ?t, ?u . ?t a :HostGroup . ?u a :Route }
+
+## Overlap check
+
+The fleet's connectors were compared before this connector was extended. `technitium-dns-mcp` also serves a DNS server, but its records are authoritative zones and its endpoints, session model and settings are its own. This connector serves filtering: block lists, client rules, safe browsing, rewrites and the query log of one filtering server. The two share the core DNS classes, not a client or an endpoint, so no existing connector fits.

@@ -13,7 +13,7 @@ from adguard_home_agent.closed_views import (
     AppleProfileReceipt,
     QueryLogConfigView,
     StatsConfigView,
-    TlsConfigureReceipt,
+    TlsView,
 )
 
 __version__ = _v("adguard-home-agent")
@@ -22,6 +22,27 @@ __version__ = _v("adguard-home-agent")
 #: Settings prefix of the runtime TLS profile (``ADGUARD_TLS_PROFILE``,
 #: ``ADGUARD_CA_BUNDLE_REF``, ...). Verification cannot be disabled.
 TLS_SERVICE = "ADGUARD"
+
+
+#: The settings of one persistent client, by the name the server uses.
+_CLIENT_FIELDS = frozenset(
+    {
+        "use_global_settings",
+        "filtering_enabled",
+        "parental_enabled",
+        "safebrowsing_enabled",
+        "safe_search",
+        "use_global_blocked_services",
+        "blocked_services_schedule",
+        "blocked_services",
+        "upstreams",
+        "tags",
+        "ignore_querylog",
+        "ignore_statistics",
+        "upstreams_cache_enabled",
+        "upstreams_cache_size",
+    }
+)
 
 
 class Api(BaseApiClient):
@@ -66,13 +87,24 @@ class Api(BaseApiClient):
             return {
                 "status": "success",
                 "content_type": response.headers.get("Content-Type", "unknown"),
-                "text": response.text[:1000],
+                "text": response.text,
             }
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: the verb shortcuts are redeclared on
     # the client class so every declaration sits on this connector's own
     # methods and the SDK mixin is never mutated. The effects table sets their
-    # verbs and applies the destructive declaration at import time.
+    # verbs and applies the destructive declaration at import time. get and
+    # head reach every read endpoint, including the session end and the
+    # value-bearing profile documents, so they are declared destructive and
+    # served by hand behind the confirmation gate.
+    def get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a GET request to one endpoint."""
+        return super().get(endpoint, **kwargs)
+
+    def head(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
+        """Send a HEAD request to one endpoint."""
+        return super().head(endpoint, **kwargs)
+
     def post(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         """Send a POST request to one endpoint."""
         return super().post(endpoint, **kwargs)
@@ -88,6 +120,27 @@ class Api(BaseApiClient):
     def delete(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         """Send a DELETE request to one endpoint."""
         return super().delete(endpoint, **kwargs)
+
+    # Row CONN-ADGUARD-HOME-AGENT-R008: these endpoints replace the stored
+    # object, so an operation that names only some fields reads the stored
+    # object first and sends it back with the named fields changed.
+    def _stored(self, endpoint: str) -> dict[str, Any]:
+        """The stored object of one endpoint; refuses a reply that is none."""
+        stored = self.request("GET", endpoint)
+        if not isinstance(stored, dict):
+            raise ValueError(f"{endpoint} did not return the stored settings")
+        return stored
+
+    def _merged(
+        self, endpoint: str, fields: tuple[str, ...], changes: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The stored ``fields`` of one endpoint with the given changes applied."""
+        stored = self._stored(endpoint)
+        merged = {name: stored[name] for name in fields if name in stored}
+        if not merged:
+            raise ValueError(f"{endpoint} did not return the stored settings")
+        merged.update({k: v for k, v in changes.items() if v is not None})
+        return merged
 
     def get_version(self) -> dict[str, Any]:
         """Get AdGuard Home status/version."""
@@ -122,12 +175,25 @@ class Api(BaseApiClient):
         """Clear DNS cache."""
         return self.request("POST", "/control/cache_clear")
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it tests
-    # the upstream configuration and changes no state — so it stays a read
-    # and its hand-registered tool is served read-only.
-    def _test_upstream_dns(self, upstreams: list[str]) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; private, served by hand behind
+    # the confirmation gate.
+    @destructive_operation
+    def _test_upstream_dns(
+        self,
+        upstreams: list[str],
+        bootstrap_dns: list[str] | None = None,
+        fallback_dns: list[str] | None = None,
+        private_upstream: list[str] | None = None,
+    ) -> dict[str, Any]:
         """Test upstream configuration."""
-        data = {"upstream_dns": upstreams}
+        data: dict[str, Any] = {
+            "upstream_dns": upstreams,
+            "bootstrap_dns": bootstrap_dns or [],
+        }
+        if fallback_dns is not None:
+            data["fallback_dns"] = fallback_dns
+        if private_upstream is not None:
+            data["private_upstream"] = private_upstream
         return self.request("POST", "/control/test_upstream_dns", data=data)
 
     def list_clients(self) -> dict[str, Any]:
@@ -140,25 +206,48 @@ class Api(BaseApiClient):
         Args:
             name: Client name
             ids: List of IP, CIDR, MAC, or ClientIDs
-            kwargs: Other client settings (use_global_settings, filtering_enabled, etc)
+            kwargs: Other client settings, by the name the server uses
+                (use_global_settings, filtering_enabled, parental_enabled,
+                safebrowsing_enabled, safe_search, blocked_services, tags,
+                upstreams, ...). An unknown name is refused.
         """
+        unknown = set(kwargs) - _CLIENT_FIELDS
+        if unknown:
+            raise TypeError(f"unknown client settings: {sorted(unknown)}")
         data = {
             "name": name,
             "ids": ids,
-            "use_global_settings": kwargs.get("use_global_settings", True),
-            "filtering_enabled": kwargs.get("filtering_enabled", True),
-            "parental_enabled": kwargs.get("parent_access", False),
-            "safebrowsing_enabled": kwargs.get("safe_browsing_enabled", False),
-            "safesearch_enabled": kwargs.get("safe_search_enabled", False),
-            "tags": kwargs.get("tags", []),
-            "upstreams": kwargs.get("upstreams", []),
+            "use_global_settings": True,
+            "use_global_blocked_services": "blocked_services" not in kwargs,
+            "filtering_enabled": True,
+            "parental_enabled": False,
+            "safebrowsing_enabled": False,
+            "tags": [],
+            "upstreams": [],
+            **kwargs,
         }
         return self.request("POST", "/control/clients/add", data=data)
 
     def update_client(self, name: str, data: dict[str, Any]) -> dict[str, Any]:
-        """Update a client."""
-        data["name"] = name
-        return self.request("POST", "/control/clients/update", data=data)
+        """Change settings of a client; a setting that is not named is kept."""
+        unknown = set(data) - _CLIENT_FIELDS - {"name", "ids"}
+        if unknown or not data:
+            raise ValueError(
+                f"name known client settings to change, not {sorted(unknown)}"
+            )
+        clients = self._stored("/control/clients").get("clients") or []
+        stored = next((c for c in clients if c.get("name") == name), None)
+        if stored is None:
+            raise ValueError(f"no persistent client is named {name!r}")
+        merged = dict(stored)
+        for field, value in data.items():
+            kept = stored.get(field)
+            if isinstance(value, dict) and isinstance(kept, dict):
+                value = {**kept, **value}
+            merged[field] = value
+        return self.request(
+            "POST", "/control/clients/update", data={"name": name, "data": merged}
+        )
 
     def delete_client(self, name: str) -> dict[str, Any]:
         """Delete a client."""
@@ -204,17 +293,24 @@ class Api(BaseApiClient):
             "POST", "/control/filtering/refresh", data={"whitelist": whitelist}
         )
 
-    def get_all_blocked_services(self) -> list[dict[str, Any]]:
+    def get_all_blocked_services(self) -> dict[str, Any]:
         """Get available services to use for blocking."""
         return self.request("GET", "/control/blocked_services/all")
 
-    def get_blocked_services_list(self) -> list[str]:
-        """Get blocked services list."""
+    def get_blocked_services_list(self) -> dict[str, Any]:
+        """Get the blocked service ids and the schedule that pauses them."""
         return self.request("GET", "/control/blocked_services/get")
 
     def update_blocked_services(self, services: list[str]) -> dict[str, Any]:
-        """Update blocked services list."""
-        return self.request("PUT", "/control/blocked_services/update", data=services)
+        """Replace the blocked service ids; the stored schedule is kept."""
+        return self.request(
+            "PUT",
+            "/control/blocked_services/update",
+            data={
+                **self._merged("/control/blocked_services/get", ("schedule",), {}),
+                "ids": services,
+            },
+        )
 
     def set_filtering_rules(self, rules: list[str]) -> dict[str, Any]:
         """Set user-defined filter rules."""
@@ -229,10 +325,31 @@ class Api(BaseApiClient):
         )
 
     def set_filter_url_params(
-        self, url: str, name: str, whitelist: bool
+        self,
+        url: str,
+        name: str,
+        whitelist: bool,
+        enabled: bool | None = None,
+        new_url: str | None = None,
     ) -> dict[str, Any]:
-        """Set URL parameters."""
-        data = {"url": url, "name": name, "whitelist": whitelist}
+        """Set the name, address or state of one filter list.
+
+        ``url`` names the stored list. ``enabled`` and ``new_url`` keep their
+        stored value when they are not given.
+        """
+        if enabled is None:
+            lists = self._stored("/control/filtering/status").get(
+                "whitelist_filters" if whitelist else "filters"
+            )
+            stored = next((f for f in lists or [] if f.get("url") == url), None)
+            if stored is None:
+                raise ValueError(f"no filter list has the address {url!r}")
+            enabled = bool(stored.get("enabled"))
+        data = {
+            "url": url,
+            "whitelist": whitelist,
+            "data": {"name": name, "url": new_url or url, "enabled": enabled},
+        }
         return self.request("POST", "/control/filtering/set_url", data=data)
 
     def get_parental_status(self) -> dict[str, Any]:
@@ -266,15 +383,16 @@ class Api(BaseApiClient):
     def update_safesearch_settings(
         self,
         enabled: bool,
-        bing: bool = False,
-        duckduckgo: bool = False,
-        google: bool = False,
-        pixabay: bool = False,
-        yandex: bool = False,
-        youtube: bool = False,
+        bing: bool | None = None,
+        duckduckgo: bool | None = None,
+        google: bool | None = None,
+        pixabay: bool | None = None,
+        yandex: bool | None = None,
+        youtube: bool | None = None,
+        ecosia: bool | None = None,
     ) -> dict[str, Any]:
-        """Update safe search settings."""
-        data = {
+        """Update safe search settings; an engine that is not named is kept."""
+        changes = {
             "enabled": enabled,
             "bing": bing,
             "duckduckgo": duckduckgo,
@@ -282,7 +400,9 @@ class Api(BaseApiClient):
             "pixabay": pixabay,
             "yandex": yandex,
             "youtube": youtube,
+            "ecosia": ecosia,
         }
+        data = self._merged("/control/safesearch/status", tuple(changes), changes)
         return self.request("PUT", "/control/safesearch/settings", data=data)
 
     def get_query_log(
@@ -291,9 +411,15 @@ class Api(BaseApiClient):
         older_than: str = "",
         response_status: str = "",
         search: str = "",
+        reason: list[str] | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        """Gets query log."""
+        """Get the query log.
+
+        Filter by ``reason`` (for example ``FilteredBlackList``) on a current
+        server. ``response_status`` works only on servers before 1.0, which
+        removed it; newer ones ignore it.
+        """
 
         params: dict[str, Any] = {
             "limit": limit,
@@ -304,6 +430,8 @@ class Api(BaseApiClient):
             params["response_status"] = response_status
         if search:
             params["search"] = search
+        if reason:
+            params["reason"] = reason
 
         # Support extra parameters like time_from_millis, time_to_millis
         params.update(kwargs)
@@ -320,15 +448,26 @@ class Api(BaseApiClient):
         )
 
     def set_query_log_config(
-        self, enabled: bool, interval: int, anonymize_client_ip: bool
+        self,
+        enabled: bool,
+        interval: int,
+        anonymize_client_ip: bool,
+        ignored: list[str] | None = None,
+        ignored_enabled: bool | None = None,
     ) -> dict[str, Any]:
-        """Set query log configuration."""
-        data = {
+        """Set query log configuration; ``interval`` is in milliseconds.
+
+        The ignored host list keeps its stored value when it is not given.
+        """
+        changes = {
             "enabled": enabled,
             "interval": interval,
             "anonymize_client_ip": anonymize_client_ip,
+            "ignored": ignored,
+            "ignored_enabled": ignored_enabled,
         }
-        return self.request("POST", "/control/querylog/config", data=data)
+        data = self._merged("/control/querylog/config", tuple(changes), changes)
+        return self.request("PUT", "/control/querylog/config/update", data=data)
 
     def reset_stats(self) -> dict[str, Any]:
         """Reset all statistics to zeroes."""
@@ -343,11 +482,25 @@ class Api(BaseApiClient):
             self.request("GET", "/control/stats/config")
         )
 
-    def set_stats_config(self, interval: int) -> dict[str, Any]:
-        """Set statistics parameters."""
-        return self.request(
-            "PUT", "/control/stats/config/update", data={"interval": interval}
-        )
+    def set_stats_config(
+        self,
+        interval: int,
+        enabled: bool | None = None,
+        ignored: list[str] | None = None,
+        ignored_enabled: bool | None = None,
+    ) -> dict[str, Any]:
+        """Set statistics parameters; ``interval`` is in milliseconds.
+
+        A parameter that is not given keeps its stored value.
+        """
+        changes = {
+            "interval": interval,
+            "enabled": enabled,
+            "ignored": ignored,
+            "ignored_enabled": ignored_enabled,
+        }
+        data = self._merged("/control/stats/config", tuple(changes), changes)
+        return self.request("PUT", "/control/stats/config/update", data=data)
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it empties the query log), so
     # it carries the explicit destructive declaration and its hand-registered
@@ -378,7 +531,7 @@ class Api(BaseApiClient):
     ) -> dict[str, Any]:
         """Update a DNS rewrite."""
         return self.request(
-            "POST", "/control/rewrite/update", data={"target": target, "update": update}
+            "PUT", "/control/rewrite/update", data={"target": target, "update": update}
         )
 
     def get_dhcp_status(self) -> dict[str, Any]:
@@ -419,35 +572,41 @@ class Api(BaseApiClient):
         disallowed_clients: list[str] | None = None,
         blocked_hosts: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Set access list."""
-        data = {
-            "allowed_clients": allowed_clients if allowed_clients is not None else [],
-            "disallowed_clients": (
-                disallowed_clients if disallowed_clients is not None else []
-            ),
-            "blocked_hosts": blocked_hosts if blocked_hosts is not None else [],
+        """Set the access lists; a list that is not given keeps its stored value.
+
+        An empty list clears that list.
+        """
+        changes = {
+            "allowed_clients": allowed_clients,
+            "disallowed_clients": disallowed_clients,
+            "blocked_hosts": blocked_hosts,
         }
+        data = self._merged("/control/access/list", tuple(changes), changes)
         return self.request("POST", "/control/access/set", data=data)
 
     def access_list(self) -> dict[str, Any]:
         """Get access list."""
         return self.request("GET", "/control/access/list")
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
-    # searches clients and changes no state — so it stays a read and its
-    # hand-registered tool is served read-only.
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; private, served by hand behind
+    # the confirmation gate.
+    @destructive_operation
     def _search_clients(self, query: str) -> list[dict[str, Any]]:
-        """Search for clients."""
+        """Find clients by exact IP address, CIDR, MAC address or ClientID."""
 
-        return self.request("POST", "/control/clients/search", data={"name": query})
+        return self.request(
+            "POST", "/control/clients/search", data={"clients": [{"id": query}]}
+        )
 
     def get_profile(self) -> dict[str, Any]:
         """Get current user info."""
         return self.request("GET", "/control/profile")
 
     def update_profile(self, profile_data: dict[str, Any]) -> dict[str, Any]:
-        """Update current user info."""
-        return self.request("PUT", "/control/profile/update", data=profile_data)
+        """Change the user's language or theme; the rest keeps its value."""
+        stored = self._merged("/control/profile", ("name", "language", "theme"), {})
+        data = {**stored, **profile_data}
+        return self.request("PUT", "/control/profile/update", data=data)
 
     def login(self, user: str, password: str) -> dict[str, Any]:
         """Perform administrator log-in."""
@@ -468,9 +627,9 @@ class Api(BaseApiClient):
         """Get available interfaces."""
         return self.request("GET", "/control/dhcp/interfaces")
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
-    # searches for an active DHCP server and changes no state — so it stays a
-    # read and its hand-registered tool is served read-only.
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; private, served by hand behind
+    # the confirmation gate.
+    @destructive_operation
     def _find_active_dhcp(self, interface: str) -> dict[str, Any]:
         """Search for an active DHCP server on the network."""
         return self.request(
@@ -505,28 +664,33 @@ class Api(BaseApiClient):
             "PUT", "/control/rewrite/settings/update", data={"enabled": enabled}
         )
 
-    def get_tls_status(self) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R009: the TLS replies carry the whole TLS
+    # configuration, whose schema includes the private key, so every TLS
+    # operation returns the closed view without it.
+    def _get_tls_status(self) -> TlsView:
         """Returns TLS configuration and its status."""
-        return self.request("GET", "/control/tls/status")
+        return TlsView.from_upstream(self.request("GET", "/control/tls/status"))
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a write (it replaces the TLS
     # configuration), so it carries the explicit destructive declaration and
     # its hand-registered tool is served destructive behind the confirmation
-    # gate. The endpoint answers with a status envelope, so the served shape
-    # is the closed receipt model.
+    # gate. The endpoint answers with the new TLS configuration, so the
+    # served shape is the closed TLS view.
     @destructive_operation
-    def _configure_tls(self, config: dict[str, Any]) -> TlsConfigureReceipt:
+    def _configure_tls(self, config: dict[str, Any]) -> TlsView:
         """Updates current TLS configuration."""
-        return TlsConfigureReceipt.from_upstream(
+        return TlsView.from_upstream(
             self.request("POST", "/control/tls/configure", data=config)
         )
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST — it
-    # validates a configuration and changes no state — so it stays a read and
-    # its hand-registered tool is served read-only.
-    def _validate_tls(self, config: dict[str, Any]) -> dict[str, Any]:
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; private, served by hand behind
+    # the confirmation gate.
+    @destructive_operation
+    def _validate_tls(self, config: dict[str, Any]) -> TlsView:
         """Checks if the current TLS configuration is valid."""
-        return self.request("POST", "/control/tls/validate", data=config)
+        return TlsView.from_upstream(
+            self.request("POST", "/control/tls/validate", data=config)
+        )
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: value-bearing — the endpoint returns
     # a free-form Apple profile document, a payload that cannot be closed
