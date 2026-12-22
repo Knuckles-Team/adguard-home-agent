@@ -35,14 +35,15 @@ from adguard_home_agent.auth import get_client
 from adguard_home_agent.closed_views import (
     AppleProfileReceipt,
     QueryLogConfigView,
+    RewriteListView,
     StatsConfigView,
-    TlsConfigureReceipt,
+    TlsView,
 )
 
 #: Every served tool carries the fleet operation tags, generated or hand.
 _TAGS = {"api", GRANULAR_TAG, OPERATION_TAG, GATED_TAG}
 
-#: A provably clean read: served read-only, no gate.
+#: A read: served read-only, no gate.
 READ_ONLY = {"readOnlyHint": True, "destructiveHint": False}
 #: A destructive operation: a write, or a read whose payload could hold a
 #: secret-capable value. Served destructive and NOT read-only — read-only and
@@ -114,20 +115,20 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
         return await run_blocking(client._refresh_filters, whitelist)
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a write; served destructive, gated.
-    # The name carries the token "config", so the served shape is the closed
-    # receipt model.
+    # The reply is the new TLS configuration, so the served shape is the
+    # closed TLS view.
     @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_configure_tls(
         ctx: Context,
         config: dict[str, Any],
         confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
-    ) -> TlsConfigureReceipt:
+    ) -> TlsView:
         """Update the current TLS configuration.
 
         Destructive: it replaces the TLS configuration. Refused unless the
-        live caller confirmed. The served shape is the closed receipt model
-        ``TlsConfigureReceipt``.
+        live caller confirmed. The reply is the new configuration and its
+        validation result, without key material.
         """
         refused = await guard_destructive(
             ctx, "configure_tls", {"config": config}, confirm=confirm
@@ -136,56 +137,161 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._configure_tls, config)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST; served
-    # read-only, no gate.
-    @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_test_upstream_dns(
+        ctx: Context,
         upstreams: list[str],
+        bootstrap_dns: list[str] | None = None,
+        fallback_dns: list[str] | None = None,
+        private_upstream: list[str] | None = None,
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
     ) -> dict[str, Any]:
         """Test the upstream configuration.
 
-        A read: it tests the upstreams and changes no state.
+        It changes no setting, but the server contacts every named address.
+        Refused unless the live caller confirmed.
         """
-        return await run_blocking(client._test_upstream_dns, upstreams)
+        refused = await guard_destructive(
+            ctx,
+            "test_upstream_dns",
+            {
+                "upstreams": upstreams,
+                "bootstrap_dns": bootstrap_dns,
+                "fallback_dns": fallback_dns,
+                "private_upstream": private_upstream,
+            },
+            confirm=confirm,
+        )
+        if refused is not None:
+            return refused
+        return await run_blocking(
+            client._test_upstream_dns,
+            upstreams,
+            bootstrap_dns,
+            fallback_dns,
+            private_upstream,
+        )
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST; served
-    # read-only, no gate.
-    @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_validate_tls(
+        ctx: Context,
         config: dict[str, Any],
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
-    ) -> dict[str, Any]:
-        """Check whether the current TLS configuration is valid.
+    ) -> TlsView:
+        """Check whether a TLS configuration is valid.
 
-        A read: it validates and changes no state.
+        It changes no setting, but the server reads the certificate and key
+        files the configuration names. Refused unless the live caller
+        confirmed. The reply has no key material.
         """
+        refused = await guard_destructive(
+            ctx, "validate_tls", {"config": config}, confirm=confirm
+        )
+        if refused is not None:
+            return refused
         return await run_blocking(client._validate_tls, config)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST; served
-    # read-only, no gate.
+    # Row CONN-ADGUARD-HOME-AGENT-R009: served read-only through the closed
+    # view, which has no key material.
     @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
+    async def adguard_home_get_tls_status(
+        client=Depends(get_client),
+    ) -> TlsView:
+        """Get the TLS configuration and its validation result.
+
+        The reply has no key material.
+        """
+        return await run_blocking(client._get_tls_status)
+
+    # Row CONN-ADGUARD-HOME-AGENT-R009: these two reach any endpoint;
+    # served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
+    async def adguard_home_get(
+        ctx: Context,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
+        client=Depends(get_client),
+    ) -> Any:
+        """Send a GET request to one endpoint, for example /control/status.
+
+        Served destructive. Refused unless the live caller confirmed.
+        """
+        refused = await guard_destructive(
+            ctx,
+            f"get {endpoint}",
+            {"endpoint": endpoint, "params": params},
+            confirm=confirm,
+        )
+        if refused is not None:
+            return refused
+        return await run_blocking(client.get, endpoint, params=params)
+
+    # Row CONN-ADGUARD-HOME-AGENT-R009: see adguard_home_get.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
+    async def adguard_home_head(
+        ctx: Context,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
+        client=Depends(get_client),
+    ) -> Any:
+        """Send a HEAD request to one endpoint.
+
+        Served destructive. Refused unless the live caller confirmed.
+        """
+        refused = await guard_destructive(
+            ctx,
+            f"head {endpoint}",
+            {"endpoint": endpoint, "params": params},
+            confirm=confirm,
+        )
+        if refused is not None:
+            return refused
+        return await run_blocking(client.head, endpoint, params=params)
+
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_find_active_dhcp(
+        ctx: Context,
         interface: str,
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
     ) -> dict[str, Any]:
         """Search for an active DHCP server on the network.
 
-        A read: it scans and changes no state.
+        It changes no setting, but the server sends a DHCP request on the
+        interface. Refused unless the live caller confirmed.
         """
+        refused = await guard_destructive(
+            ctx, "find_active_dhcp", {"interface": interface}, confirm=confirm
+        )
+        if refused is not None:
+            return refused
         return await run_blocking(client._find_active_dhcp, interface)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R007: a provably clean read POST; served
-    # read-only, no gate.
-    @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
+    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; served destructive, gated.
+    @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_search_clients(
+        ctx: Context,
         query: str,
+        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
-    ) -> list[dict[str, Any]]:
-        """Search for clients.
+    ) -> Any:
+        """Find clients by exact IP address, CIDR, MAC address or ClientID.
 
-        A read: it searches and changes no state.
+        It changes no setting. Refused unless the live caller confirmed,
+        because the operation is a POST.
         """
+        refused = await guard_destructive(
+            ctx, "search_clients", {"query": query}, confirm=confirm
+        )
+        if refused is not None:
+            return refused
         return await run_blocking(client._search_clients, query)
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a configuration read with the closed
@@ -287,3 +393,12 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
         if refused is not None:
             return refused
         return await run_blocking(client._logout)
+
+    # Row CONN-ADGUARD-HOME-AGENT-R010: the reply is a bare list, so the tool
+    # serves it under a named model with its length.
+    @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
+    async def adguard_home_list_rewrites(
+        client=Depends(get_client),
+    ) -> RewriteListView:
+        """List the DNS rewrites, with their number."""
+        return RewriteListView.from_upstream(await run_blocking(client.list_rewrites))

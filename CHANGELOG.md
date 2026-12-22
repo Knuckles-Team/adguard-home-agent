@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Access list, client, blocked service, query log, statistics, safe search and profile updates keep the fields the caller does not name. They cleared them before, or sent a body the server rejects.
+- `update_rewrite`, `set_query_log_config`, `set_filter_url_params`, `update_client`, `update_blocked_services` and `search_clients` use the method, path and body of the published control API.
+- The Apple profile tools return the whole document, not its first 1000 characters.
+
+### Security
+- The generic `adguard_home_get` and `adguard_home_head` tools need confirmation.
+- The TLS tools return no key material.
+- `test_upstream_dns`, `validate_tls`, `find_active_dhcp` and `search_clients` need confirmation, because they are POST operations.
+
 ## [0.17.13] - 2026-12-03
 
 ### Changed

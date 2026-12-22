@@ -55,9 +55,9 @@ The `adguard-home-agent` package exposes the following MCP tools, organized by c
 
 ### Clients
 - `list_clients()`: List all clients.
-- `search_clients(query)`: Search for clients.
+- `search_clients(query)`: Find clients by exact IP address, CIDR, MAC address or ClientID.
 - `add_client(name, ids, ...)`: Add a new client.
-- `update_client(name, data)`: Update a client.
+- `update_client(name, data)`: Change settings of a client; the rest is kept.
 - `delete_client(name)`: Delete a client.
 
 ### DHCP
@@ -85,7 +85,7 @@ The `adguard-home-agent` package exposes the following MCP tools, organized by c
 - `check_host_filtering(name)`: Check if host is filtered.
 - `add_filter_url(name, url, whitelist)`: Add filter URL.
 - `remove_filter_url(url, whitelist)`: Remove filter URL.
-- `set_filter_url_params(url, name, whitelist)`: Set filter URL parameters.
+- `set_filter_url_params(url, name, whitelist, enabled, new_url)`: Set the name, address or state of a filter list.
 - `refresh_filters(whitelist)`: Refresh filters.
 
 ### Mobile Config
@@ -119,14 +119,14 @@ The `adguard-home-agent` package exposes the following MCP tools, organized by c
 ### Statistics
 - `get_stats()`: Get overall statistics.
 - `get_stats_config()`: Get stats config.
-- `set_stats_config(interval)`: Set stats config.
+- `set_stats_config(interval, ...)`: Set stats config; `interval` is in milliseconds.
 - `reset_stats()`: Reset all statistics.
 
 ### System
 - `get_version()`: Get AdGuard Home version/status.
 
 ### TLS
-- `get_tls_status()`: Get TLS status.
+- `get_tls_status()`: Get TLS status, without key material.
 - `configure_tls(config)`: Configure TLS.
 - `validate_tls(config)`: Validate TLS config.
 

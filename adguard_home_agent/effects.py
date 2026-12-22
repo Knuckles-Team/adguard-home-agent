@@ -14,9 +14,8 @@
 # * every method whose verb is POST/PUT/PATCH/DELETE carries the explicit
 #   ``scion_sdk.mcp.destructive.destructive_operation`` declaration, so its
 #   served tool is destructive and gated behind the live caller's
-#   confirmation. The four provably clean read POSTs (they test, validate,
-#   search or scan; they change no state) stay reads and are listed in
-#   ``CLEAN_READ_METHODS``;
+#   confirmation. That includes the four POSTs that change no setting (they
+#   test, validate, search or scan): the effect follows the verb;
 # * ``request`` sends whatever verb its caller names, so it can write: it is
 #   declared destructive too;
 # * the methods served as hand-registered tools (``hand_served.py``) carry
@@ -59,8 +58,10 @@ VERBS: dict[str, str] = {
     "get_profile": "GET",
     "get_dhcp_interfaces": "GET",
     "get_rewrite_settings": "GET",
-    "get_tls_status": "GET",
+    "_get_tls_status": "GET",
     # The verb shortcuts redeclared on the client class.
+    "get": "GET",
+    "head": "HEAD",
     "post": "POST",
     "put": "PUT",
     "patch": "PATCH",
@@ -83,12 +84,12 @@ VERBS: dict[str, str] = {
     "enable_safebrowsing": "POST",
     "disable_safebrowsing": "POST",
     "update_safesearch_settings": "PUT",
-    "set_query_log_config": "POST",
+    "set_query_log_config": "PUT",
     "reset_stats": "POST",
     "set_stats_config": "PUT",
     "add_rewrite": "POST",
     "delete_rewrite": "POST",
-    "update_rewrite": "POST",
+    "update_rewrite": "PUT",
     "set_dhcp_config": "POST",
     "add_dhcp_static_lease": "POST",
     "remove_dhcp_static_lease": "POST",
@@ -114,18 +115,13 @@ VERBS: dict[str, str] = {
     "_logout": "GET",
 }
 
-#: Row: CONN-ADGUARD-HOME-AGENT-R007
-#: The provably clean read POSTs: they test an upstream, validate a
-#: configuration, search or scan; they change no state, so they stay reads
-#: and carry no destructive declaration.
-CLEAN_READ_METHODS: frozenset[str] = frozenset(
-    {
-        "_test_upstream_dns",
-        "_validate_tls",
-        "_find_active_dhcp",
-        "_search_clients",
-    }
-)
+#: Row: CONN-ADGUARD-HOME-AGENT-R009
+#: The generic read shortcuts: they reach any endpoint, so they are gated.
+GENERIC_READS = ("get", "head")
+
+#: Row: CONN-ADGUARD-HOME-AGENT-R010
+#: The public client methods whose tools are registered by hand.
+_HAND_SERVED = frozenset({*GENERIC_READS, "list_rewrites"})
 
 _WRITE_VERBS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -134,15 +130,37 @@ def apply() -> None:
     """Declare the effect of every served method, once, at import time.
 
     Sets each tabled method's own ``__http_method__`` and applies the
-    explicit destructive declaration to every write-verb method outside the
-    clean-read set, and to ``request`` (which can send any verb). Idempotent:
+    explicit destructive declaration to every write-verb method, and to
+    ``request`` (which can send any verb). Idempotent:
     applying it twice declares the same operations twice.
     """
     for name, verb in VERBS.items():
         method: Any = Api.__dict__[name]
         method.__http_method__ = verb
-        if verb in _WRITE_VERBS and name not in CLEAN_READ_METHODS:
+        if verb in _WRITE_VERBS:
             destructive_operation(method)
     # Row CONN-ADGUARD-HOME-AGENT-R007: request sends the verb its caller
-    # names, so it can write; it is declared destructive.
-    destructive_operation(Api.__dict__["request"])
+    # names, so it can write; get and head reach every read endpoint. All
+    # three are declared destructive.
+    for name in ("request", *GENERIC_READS):
+        destructive_operation(Api.__dict__[name])
+
+
+def served_api() -> type:
+    """The client surface the SDK expands into generated tools.
+
+    The SDK serves a GET or HEAD method read-only whatever it declares, so the
+    generic read shortcuts are left out here and served by hand, and so is the
+    rewrite list, which needs a named model.
+    """
+    return type(
+        "Api",
+        (),
+        {
+            name: member
+            for name, member in vars(Api).items()
+            if callable(member)
+            and not name.startswith("_")
+            and name not in _HAND_SERVED
+        },
+    )

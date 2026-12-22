@@ -391,7 +391,7 @@ CONTRACTS = (
                 tool="adguard_home_get",
                 params=(
                     "endpoint",
-                    "params_json",
+                    "params",
                 ),
                 result=("result",),
                 refusals=(
@@ -614,6 +614,7 @@ CONTRACTS = (
                     "limit",
                     "older_than",
                     "params_json",
+                    "reason",
                     "response_status",
                     "search",
                 ),
@@ -790,7 +791,7 @@ CONTRACTS = (
                 tool="adguard_home_head",
                 params=(
                     "endpoint",
-                    "params_json",
+                    "params",
                 ),
                 result=("result",),
                 refusals=(
@@ -1204,7 +1205,9 @@ CONTRACTS = (
             ToolStep(
                 tool="adguard_home_set_filter_url_params",
                 params=(
+                    "enabled",
                     "name",
+                    "new_url",
                     "url",
                     "whitelist",
                 ),
@@ -1296,6 +1299,8 @@ CONTRACTS = (
                 params=(
                     "anonymize_client_ip",
                     "enabled",
+                    "ignored",
+                    "ignored_enabled",
                     "interval",
                 ),
                 result=("result",),
@@ -1317,7 +1322,12 @@ CONTRACTS = (
         steps=(
             ToolStep(
                 tool="adguard_home_set_stats_config",
-                params=("interval",),
+                params=(
+                    "enabled",
+                    "ignored",
+                    "ignored_enabled",
+                    "interval",
+                ),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -1337,7 +1347,12 @@ CONTRACTS = (
         steps=(
             ToolStep(
                 tool="adguard_home_test_upstream_dns",
-                params=("upstreams",),
+                params=(
+                    "bootstrap_dns",
+                    "fallback_dns",
+                    "private_upstream",
+                    "upstreams",
+                ),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -1490,6 +1505,7 @@ CONTRACTS = (
                 params=(
                     "bing",
                     "duckduckgo",
+                    "ecosia",
                     "enabled",
                     "google",
                     "pixabay",

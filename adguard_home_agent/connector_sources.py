@@ -28,7 +28,7 @@ SOURCES: tuple[Any, ...] = (
             "doc_type": "dns_rewrite",
             "params_style": "args",
         },
-        records_path="",
+        records_path="result",
         server="adguard-home-agent",
         text_field="answer",
         title_field="domain",
