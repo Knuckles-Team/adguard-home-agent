@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-22
+
 ### Fixed
 - The package installs only its own module. Earlier wheels also installed top-level `tests` and `scripts` folders.
 - Access list, client, blocked service, query log, statistics, safe search and profile updates keep the fields the caller does not name. They cleared them before, or sent a body the server rejects.
