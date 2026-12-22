@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-22
+
+### Breaking
+- `adguard_home_search_clients` has no `confirm` argument any more. A call that still passes it is refused.
+
 ### Changed
-- `adguard_home_search_clients` is served as a read and needs no confirmation. The `confirm` argument is gone. The operation is a POST, but it only looks up the client list of the server.
+- `adguard_home_search_clients` is served as a read and needs no confirmation. The operation is a POST, but it only looks up the client list of the server.
 
 ## [0.18.1] - 2026-12-22
 
