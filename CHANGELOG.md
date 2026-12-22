@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `adguard_home_search_clients` is served as a read and needs no confirmation. The `confirm` argument is gone. The operation is a POST, but it only looks up the client list of the server.
+
 ## [0.18.1] - 2026-12-22
 
 ### Fixed

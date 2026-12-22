@@ -123,6 +123,10 @@ GENERIC_READS = ("get", "head")
 #: The public client methods whose tools are registered by hand.
 _HAND_SERVED = frozenset({*GENERIC_READS, "list_rewrites"})
 
+#: Row: CONN-ADGUARD-HOME-AGENT-R011
+#: Methods that send a POST and only read what the server holds.
+_READS_BY_POST = frozenset({"_search_clients"})
+
 _WRITE_VERBS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
@@ -130,14 +134,15 @@ def apply() -> None:
     """Declare the effect of every served method, once, at import time.
 
     Sets each tabled method's own ``__http_method__`` and applies the
-    explicit destructive declaration to every write-verb method, and to
+    explicit destructive declaration to every write-verb method that is not a
+    read by POST, and to
     ``request`` (which can send any verb). Idempotent:
     applying it twice declares the same operations twice.
     """
     for name, verb in VERBS.items():
         method: Any = Api.__dict__[name]
         method.__http_method__ = verb
-        if verb in _WRITE_VERBS:
+        if verb in _WRITE_VERBS and name not in _READS_BY_POST:
             destructive_operation(method)
     # Row CONN-ADGUARD-HOME-AGENT-R007: request sends the verb its caller
     # names, so it can write; get and head reach every read endpoint. All

@@ -587,9 +587,8 @@ class Api(BaseApiClient):
         """Get access list."""
         return self.request("GET", "/control/access/list")
 
-    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; private, served by hand behind
-    # the confirmation gate.
-    @destructive_operation
+    # Row CONN-ADGUARD-HOME-AGENT-R011: a POST that only reads; private, served
+    # by hand as a read.
     def _search_clients(self, query: str) -> list[dict[str, Any]]:
         """Find clients by exact IP address, CIDR, MAC address or ClientID."""
 
