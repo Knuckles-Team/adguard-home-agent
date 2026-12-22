@@ -140,9 +140,8 @@ def apply() -> None:
         if verb in _WRITE_VERBS:
             destructive_operation(method)
     # Row CONN-ADGUARD-HOME-AGENT-R007: request sends the verb its caller
-    # names, so it can write; get and head reach the read endpoints that end
-    # the session or return a value-bearing document. All three are declared
-    # destructive.
+    # names, so it can write; get and head reach every read endpoint. All
+    # three are declared destructive.
     for name in ("request", *GENERIC_READS):
         destructive_operation(Api.__dict__[name])
 

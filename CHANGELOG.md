@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Apple profile tools return the whole document, not its first 1000 characters.
 
 ### Security
-- `adguard_home_get` and `adguard_home_head` need confirmation; they could end the session or return a profile document without one.
+- The generic `adguard_home_get` and `adguard_home_head` tools need confirmation.
 - The TLS tools return no key material.
 - `test_upstream_dns`, `validate_tls`, `find_active_dhcp` and `search_clients` need confirmation, because they are POST operations.
 

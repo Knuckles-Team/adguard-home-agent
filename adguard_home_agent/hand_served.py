@@ -195,8 +195,8 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._validate_tls, config)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R009: the upstream object has the private
-    # key fields; served read-only through the closed view without them.
+    # Row CONN-ADGUARD-HOME-AGENT-R009: served read-only through the closed
+    # view, which has no key material.
     @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
     async def adguard_home_get_tls_status(
         client=Depends(get_client),
@@ -207,8 +207,8 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
         """
         return await run_blocking(client._get_tls_status)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R009: these two reach any endpoint,
-    # including the one that ends the session; served destructive, gated.
+    # Row CONN-ADGUARD-HOME-AGENT-R009: these two reach any endpoint;
+    # served destructive, gated.
     @mcp.tool(tags=_TAGS, annotations=WRITE)
     async def adguard_home_get(
         ctx: Context,
@@ -219,8 +219,7 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
     ) -> Any:
         """Send a GET request to one endpoint, for example /control/status.
 
-        Destructive: an endpoint can end the session or return a value-bearing
-        document. Refused unless the live caller confirmed.
+        Served destructive. Refused unless the live caller confirmed.
         """
         refused = await guard_destructive(
             ctx,
@@ -243,8 +242,7 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
     ) -> Any:
         """Send a HEAD request to one endpoint.
 
-        Destructive: an endpoint can end the session. Refused unless the live
-        caller confirmed.
+        Served destructive. Refused unless the live caller confirmed.
         """
         refused = await guard_destructive(
             ctx,

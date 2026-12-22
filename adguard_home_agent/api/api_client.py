@@ -94,9 +94,8 @@ class Api(BaseApiClient):
     # the client class so every declaration sits on this connector's own
     # methods and the SDK mixin is never mutated. The effects table sets their
     # verbs and applies the destructive declaration at import time. get and
-    # head reach every read endpoint, including the session end and the
-    # value-bearing profile documents, so they are declared destructive and
-    # served by hand behind the confirmation gate.
+    # head reach every read endpoint; they are declared destructive and served
+    # by hand behind the confirmation gate.
     def get(self, endpoint: str, **kwargs: Any) -> dict[str, Any]:
         """Send a GET request to one endpoint."""
         return super().get(endpoint, **kwargs)
@@ -664,9 +663,8 @@ class Api(BaseApiClient):
             "PUT", "/control/rewrite/settings/update", data={"enabled": enabled}
         )
 
-    # Row CONN-ADGUARD-HOME-AGENT-R009: the TLS replies carry the whole TLS
-    # configuration, whose schema includes the private key, so every TLS
-    # operation returns the closed view without it.
+    # Row CONN-ADGUARD-HOME-AGENT-R009: every TLS operation returns the
+    # closed view, which has no key material.
     def _get_tls_status(self) -> TlsView:
         """Returns TLS configuration and its status."""
         return TlsView.from_upstream(self.request("GET", "/control/tls/status"))

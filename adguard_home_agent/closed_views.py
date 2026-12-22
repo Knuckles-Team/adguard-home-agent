@@ -100,8 +100,7 @@ class AppleProfileReceipt(BaseModel):
 class TlsView(BaseModel):
     """The TLS configuration and its validation result, without key material.
 
-    The upstream object also has the certificate chain and the private key
-    fields; none of them is in the allowlist.
+    Only the fields named here are served.
     """
 
     enabled: bool | None = None
