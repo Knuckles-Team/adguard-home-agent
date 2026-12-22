@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-21
+
 ### Fixed
 - Access list, client, blocked service, query log, statistics, safe search and profile updates keep the fields the caller does not name. They cleared them before, or sent a body the server rejects.
 - `update_rewrite`, `set_query_log_config`, `set_filter_url_params`, `update_client`, `update_blocked_services` and `search_clients` use the method, path and body of the published control API.
