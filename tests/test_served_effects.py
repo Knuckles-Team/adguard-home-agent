@@ -70,7 +70,7 @@ EFFECT_TABLE: dict[str, tuple[bool, bool, str]] = {
     "adguard_home_list_rewrites": (True, False, "list_rewrites"),
     "adguard_home_test_upstream_dns": (False, True, "_test_upstream_dns"),
     "adguard_home_validate_tls": (False, True, "_validate_tls"),
-    "adguard_home_search_clients": (False, True, "_search_clients"),
+    "adguard_home_search_clients": (True, False, "_search_clients"),
     # Configuration reads with closed named models, served read-only.
     "adguard_home_get_query_log_config": (True, False, "_get_query_log_config"),
     "adguard_home_get_stats_config": (True, False, "_get_stats_config"),
@@ -406,7 +406,6 @@ def test_a_destructive_call_is_refused_without_confirmation(monkeypatch):
         ("adguard_home_test_upstream_dns", {"upstreams": ["dns.example"]}),
         ("adguard_home_validate_tls", {"config": {"enabled": True}}),
         ("adguard_home_find_active_dhcp", {"interface": "eth0"}),
-        ("adguard_home_search_clients", {"query": "192.0.2.9"}),
     ],
 )
 def test_a_post_that_changes_no_setting_still_needs_confirmation(
@@ -426,6 +425,20 @@ def test_a_post_that_changes_no_setting_still_needs_confirmation(
     assert refused["cancelled"] is True, name
     done = asyncio.run(_call({"confirm": True})).structured_content
     assert done["enabled"] is True, name
+
+
+# spec: CONN-ADGUARD-HOME-AGENT-R011
+def test_a_client_search_is_a_read_and_asks_for_nothing(monkeypatch):
+    _fake_api(monkeypatch, [{"192.0.2.9": {"name": "printer"}}])
+
+    async def _call():
+        async with Client(_server()) as client:
+            return await client.call_tool(
+                "adguard_home_search_clients", {"query": "192.0.2.9"}
+            )
+
+    served = asyncio.run(_call()).structured_content
+    assert served == {"result": [{"192.0.2.9": {"name": "printer"}}]}
 
 
 # spec: CONN-ADGUARD-HOME-AGENT-R010

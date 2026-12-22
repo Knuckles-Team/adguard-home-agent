@@ -274,24 +274,17 @@ def register_hand_served_tools(mcp: FastMCP) -> None:
             return refused
         return await run_blocking(client._find_active_dhcp, interface)
 
-    # Row CONN-ADGUARD-HOME-AGENT-R010: a POST; served destructive, gated.
-    @mcp.tool(tags=_TAGS, annotations=WRITE)
+    # Row CONN-ADGUARD-HOME-AGENT-R011: a POST that only reads; no gate.
+    @mcp.tool(tags=_TAGS, annotations=READ_ONLY)
     async def adguard_home_search_clients(
-        ctx: Context,
         query: str,
-        confirm: Annotated[bool, Field(description=_CONFIRM_DESCRIPTION)] = False,
         client=Depends(get_client),
-    ) -> Any:
+    ) -> list[dict[str, Any]]:
         """Find clients by exact IP address, CIDR, MAC address or ClientID.
 
-        It changes no setting. Refused unless the live caller confirmed,
-        because the operation is a POST.
+        The server only looks up its own client list. It changes nothing and
+        contacts no other address.
         """
-        refused = await guard_destructive(
-            ctx, "search_clients", {"query": query}, confirm=confirm
-        )
-        if refused is not None:
-            return refused
         return await run_blocking(client._search_clients, query)
 
     # Row CONN-ADGUARD-HOME-AGENT-R007: a configuration read with the closed

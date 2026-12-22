@@ -12,6 +12,12 @@ from scion_sdk.surface_contracts import (
     ToolUseContract,
 )
 
+#: Row: CONN-ADGUARD-HOME-AGENT-R011
+#: What a tool does when its HTTP verb does not say it.
+EFFECTS = {
+    "adguard_home_search_clients": "read",
+}
+
 CONTRACTS = (
     ToolUseContract(
         task="adguard-home-access-list",
